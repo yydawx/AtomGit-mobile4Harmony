@@ -80,5 +80,23 @@ export default function apiErrorTest() {
       expect(err.toUserMessage()).assertEqual('请求过于频繁，请稍后再试');
       expect(err.toUserMessage().indexOf('Bearer')).assertEqual(-1);
     });
+
+    it('hides_server_authored_conflict_text_but_keeps_local_reasons', 0, () => {
+      const server = buildApiError(409,
+        '{"error_code":409,"error_message":"You do not have permission to close this mr"}',
+        '/pulls/42');
+      expect(server.serverAuthored).assertTrue();
+      expect(server.toUserMessage()).assertEqual('资源状态冲突，请刷新后重试');
+
+      const local = new ApiError(ApiErrorKind.Conflict, 0, 0,
+        '仅作者或仓库成员可关闭。', '', '/pulls/close');
+      expect(local.serverAuthored).assertFalse();
+      expect(local.toUserMessage()).assertEqual('仅作者或仓库成员可关闭。');
+    });
+
+    it('keeps_unknown_failures_generic', 0, () => {
+      const err = new ApiError(ApiErrorKind.Unknown, 0, 0, 'transport exploded', '', '/x');
+      expect(err.toUserMessage()).assertEqual('请求失败，请稍后重试');
+    });
   });
 }

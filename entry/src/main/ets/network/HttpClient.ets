@@ -160,7 +160,7 @@ export class HttpClient implements HttpPort {
         }
       }
       const ctx = new RetryContext(spec.method, attempt, lastError.kind);
-      if (!shouldRetry(ctx)) {
+      if (!spec.retryable || !shouldRetry(ctx)) {
         throw lastError;
       }
       const delay = computeDelayMs(parseRetryAfter(retryAfter, Date.now()), attempt, this.config.backoff);
@@ -244,8 +244,9 @@ function toRequestMethod(m: HttpMethod): http.RequestMethod {
     if (deviceInfo.apiAvailable('26.0.0')) {
       return http.RequestMethod.PATCH;
     }
-    throw new ApiError(ApiErrorKind.MethodNotAllowed, 0, 0,
-      'patch is not supported on this API level', '', '');
+    // The enum member is API 26+, but the native stack accepts the method
+    // string on earlier levels; pull request close needs a real PATCH.
+    return 'PATCH' as http.RequestMethod;
   }
   if (m === HttpMethod.DELETE) {
     return http.RequestMethod.DELETE;
